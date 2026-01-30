@@ -449,10 +449,11 @@ function(input, output, session) {
     if (is.null(data$adj_G) || is.null(data$adj_A) || is.null(data$alignment_GA)) {
       return(NULL)
     }
-    aligned_edges <- sum(data$alignment_GA > 0)
-    print(aligned_edges)
+    aligned_node_indices_G <- which(rowSums(data$alignment_GA > 0) > 0)
+    num_aligned_nodes <- length(aligned_node_indices_G)
+    
     min_nodes <- min(nrow(data$adj_G), nrow(data$adj_A))
-    percentage_aligned <- (aligned_edges / min_nodes) * 100
+    percentage_aligned <- (num_aligned_nodes / min_nodes) * 100
 
     # alignment_dir <- sprintf("%s-%s", tools::file_path_sans_ext(basename(G)), tools::file_path_sans_ext(basename(H)))
 
@@ -460,25 +461,26 @@ function(input, output, session) {
 
     header_line <- readLines(alignment_list_filepath, n = 1)
     total_cost <- as.numeric(sub("X", "", strsplit(header_line, ",")[[1]][1]))
-    #print(total_cost)
-    adjusted_aligned <- (aligned_edges - (total_cost / aligned_edges))
-    print(total_cost)
+    aligned_edges <- sum(data$alignment_GA > 0)
+    average_edge_alignment_cost <- total_cost / aligned_edges
+
     list(
       percentage_aligned = percentage_aligned,
-      adjusted_aligned = adjusted_aligned
+      average_edge_alignment_cost = average_edge_alignment_cost
     )
   }
 
   # Output alignment summary metrics
   output$percentageAlignedText <- renderText({
     metrics <- reactiveData$alignment_summary
-    paste("Percentage of Aligned Edge Pairs:", round(metrics$percentage_aligned, 2), "%")
+    paste("Percentage of Aligned Node Pairs:", round(metrics$percentage_aligned, 2), "%")
   })
 
   output$adjustedAlignedText <- renderText({
-    metrics <- reactiveData$alignment_summary
-    paste("Adjusted Number of Aligned Edge Pairs:", round(metrics$adjusted_aligned, 2))
-  })
+  metrics <- reactiveData$alignment_summary
+  paste("Average Edge Alignment Cost:", round(metrics$average_edge_alignment_cost, 4))
+})
+
 
   output$downloadPlot <- downloadHandler(
     filename = function() {
@@ -673,10 +675,12 @@ function(input, output, session) {
       if (is.null(reactiveData$adj_G) || is.null(reactiveData$adj_A) || is.null(reactiveData$alignment_GA)) {
         return(NULL)
       }
-      aligned_edges <- sum(reactiveData$alignment_GA > 0)
-      #print(aligned_edges)
+      aligned_node_indices_G <- which(rowSums(reactiveData$alignment_GA > 0) > 0)
+      num_aligned_nodes <- length(aligned_node_indices_G)
+      
       min_nodes <- min(nrow(reactiveData$adj_G), nrow(reactiveData$adj_A))
-      percentage_aligned <- (aligned_edges / min_nodes) * 100
+      percentage_aligned <- (num_aligned_nodes / min_nodes) * 100
+
 
       
       #alignment_dir <- sprintf("%s-%s", tools::file_path_sans_ext(basename(G)), tools::file_path_sans_ext(basename(H)))
@@ -685,20 +689,20 @@ function(input, output, session) {
       
       #header_line <- readLines(alignment_list_filepath, n = 1)
       #total_cost <- as.numeric(sub("X", "", strsplit(header_line, ",")[[1]][1]))
-     # print(total_cost)
-      adjusted_aligned <- (aligned_edges - (total_cost / aligned_edges))
-      print(aligned_edges)
-      print(total_cost)
+      aligned_edges <- sum(reactiveData$alignment_GA > 0)
+      average_edge_alignment_cost <- total_cost / aligned_edges
+      #print(total_cost)
       percentage_aligned = percentage_aligned
-      adjusted_aligned = adjusted_aligned
+      average_edge_alignment_cost = average_edge_alignment_cost
 
 
       # Display the metrics and plot the network (assuming the rest of the code for visualization exists)
       output$alignmentSummaryUI_ <- renderUI({
         tagList(
           h4("Metrics Summary"),
-          p(paste("Percentage of Aligned Edge Pairs:", round(percentage_aligned, 2), "%")),
-          p(paste("Adjusted Number of Aligned Edge Pairs:", round(adjusted_aligned, 2)))
+          p(paste("Percentage of Aligned Node Pairs:", round(percentage_aligned, 2), "%")),
+          p(paste("Average Edge Alignment Cost:", round(average_edge_alignment_cost, 4)))
+
         )
       })
     } else {
